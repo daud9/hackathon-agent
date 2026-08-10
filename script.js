@@ -1,39 +1,140 @@
-const REOWN_PROJECT_ID = "524894897905bb227c95d9bb8f5b6738";
+import { createAppKit } from "https://esm.sh/@reown/appkit?bundle";
+import { EthersAdapter } from "https://esm.sh/@reown/appkit-adapter-ethers?bundle";
+import { mainnet, arbitrum, base, polygon } from "https://esm.sh/@reown/appkit/networks?bundle";
+import { BrowserProvider } from "https://esm.sh/ethers@6.17.0?bundle";
+
+
+const REOWN_PROJECT_ID =
+"524894897905bb227c95d9bb8f5b6738";
+
+
+const metadata = {
+    name: "Hackathon Agent",
+    description: "AI-powered Web3 Hackathon Agent",
+    url: "https://daud9.github.io",
+    icons: [
+        "https://avatars.githubusercontent.com/u/179229932"
+    ]
+};
+
+
+const ethersAdapter = new EthersAdapter();
+
+
+const modal = createAppKit({
+    adapters: [ethersAdapter],
+    networks: [mainnet, arbitrum, base, polygon],
+    projectId: REOWN_PROJECT_ID,
+    metadata: metadata,
+    features: {
+        analytics: true
+    }
+});
+
 
 let provider = null;
 let signer = null;
 let connectedAddress = null;
 
-async function connectWallet() {
-    const status = document.getElementById("walletStatus");
-    const button = document.getElementById("connectWallet");
 
-    if (!window.ethereum) {
-        status.textContent = "❌ No Web3 wallet detected.";
-        return;
-    }
+async function connectWallet() {
+
+    const status =
+        document.getElementById("walletStatus");
+
+    const button =
+        document.getElementById("connectWallet");
+
 
     try {
-        provider = new ethers.BrowserProvider(window.ethereum);
 
-        await provider.send("eth_requestAccounts", []);
+        status.textContent =
+            "🔗 Opening wallet connection...";
 
-        signer = await provider.getSigner();
-        connectedAddress = await signer.getAddress();
 
-        const shortAddress =
-            connectedAddress.slice(0, 6) +
-            "..." +
-            connectedAddress.slice(-4);
+        // Open Reown wallet selection
+        modal.open({
+            view: "Connect",
+            namespace: "eip155"
+        });
 
-        status.textContent = "✅ Wallet connected: " + shortAddress;
 
-        button.textContent = "✅ Wallet Connected";
+        // Wait for the wallet connection
+        const waitForConnection = setInterval(async () => {
+
+            if (modal.getIsConnected()) {
+
+                clearInterval(waitForConnection);
+
+                try {
+
+                    const walletProvider =
+                        modal.getWalletProvider();
+
+                    if (!walletProvider) {
+                        status.textContent =
+                            "❌ Wallet provider not available.";
+                        return;
+                    }
+
+
+                    provider =
+                        new BrowserProvider(walletProvider);
+
+                    signer =
+                        await provider.getSigner();
+
+                    connectedAddress =
+                        await signer.getAddress();
+
+
+                    const shortAddress =
+                        connectedAddress.slice(0, 6) +
+                        "..." +
+                        connectedAddress.slice(-4);
+
+
+                    status.textContent =
+                        "✅ Wallet connected: " +
+                        shortAddress;
+
+
+                    button.textContent =
+                        "✅ Wallet Connected";
+
+
+                    console.log(
+                        "Connected wallet:",
+                        connectedAddress
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        "Provider error:",
+                        error
+                    );
+
+                    status.textContent =
+                        "❌ Could not access wallet.";
+
+                }
+
+            }
+
+        }, 500);
+
 
     } catch (error) {
-        console.error(error);
 
-        status.textContent = "❌ Wallet connection cancelled.";
+        console.error(
+            "Wallet connection error:",
+            error
+        );
+
+        status.textContent =
+            "❌ Wallet connection failed.";
+
     }
 }
 
@@ -339,4 +440,4 @@ function confirmPayment() {
     `;
 
     chat.scrollTop = chat.scrollHeight;
-}
+    }
