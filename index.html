@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hackathon Agent</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="app">
+
+        <header>
+            <h1>🤖 Hackathon Agent</h1>
+            <p>Your AI-powered hackathon companion</p>
+        </header>
+        
+        <button id="connectWallet" onclick="connectWallet()">
+    🔗 Connect Wallet
+</button>
+
+<p id="walletStatus">Wallet not connected</p>
+
+        <section id="chat" class="chat">
+
+            <div class="message agent">
+                <strong>🤖 Agent</strong>
+                <p>
+                    Hi! I'm your Hackathon Agent.
+                    Tell me what you want to build.
+                </p>
+            </div>
+
+        </section>
+
+        <section class="input-area">
+
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Ask your hackathon agent..."
+            >
+
+            <button onclick="sendMessage()">
+                Send
+            </button>
+
+        </section>
+
+    </main>
+    
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
