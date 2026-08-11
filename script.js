@@ -1,28 +1,29 @@
-const REOWN_PROJECT_ID = "524894897905bb227c95d9bb8f5b6738";
+const REOWN_PROJECT_ID = "52489497905bb227c95d9bb8f5b6738";
 
-let provider = null;
-let signer = null;
 let connectedAddress = null;
 
 const status = document.getElementById("walletStatus");
 const button = document.getElementById("connectWallet");
+
+
+// ===============================
+// CONNECT WALLET
+// ===============================
 
 async function connectWallet() {
     try {
         status.textContent = "🔄 Detecting wallet...";
         button.disabled = true;
 
-        // Check for an injected EVM wallet
         if (!window.ethereum) {
             status.textContent =
-                "❌ No wallet provider detected. Open this site inside MetaMask, Rabby, TokenPocket, or another EVM wallet browser.";
+                "❌ No wallet detected. Open this site inside a Web3 wallet browser.";
             button.disabled = false;
             return;
         }
 
         status.textContent = "🔄 Requesting wallet connection...";
 
-        // Request accounts directly from the wallet
         const accounts = await window.ethereum.request({
             method: "eth_requestAccounts"
         });
@@ -33,15 +34,7 @@ async function connectWallet() {
 
         connectedAddress = accounts[0];
 
-        const shortAddress =
-            connectedAddress.slice(0, 6) +
-            "..." +
-            connectedAddress.slice(-4);
-
-        status.textContent = "✅ Wallet connected: " + shortAddress;
-        button.textContent = "✅ Wallet Connected";
-
-        console.log("Connected wallet:", connectedAddress);
+        await updateWalletInfo();
 
         button.disabled = false;
 
@@ -61,51 +54,157 @@ async function connectWallet() {
 }
 
 
-// Listen for account changes
-if (window.ethereum) {
+// ===============================
+// UPDATE WALLET INFORMATION
+// ===============================
 
-    window.ethereum.on("accountsChanged", function(accounts) {
+async function updateWalletInfo() {
 
-        if (accounts.length === 0) {
+    if (!window.ethereum || !connectedAddress) {
+        return;
+    }
 
-            connectedAddress = null;
+    try {
 
-            status.textContent =
-                "Wallet disconnected.";
+        // Get current network
+        const chainId = await window.ethereum.request({
+            method: "eth_chainId"
+        });
 
-            button.textContent =
-                "🔗 Connect Wallet";
+        // Get wallet balance
+        const balanceHex = await window.ethereum.request({
+            method: "eth_getBalance",
+            params: [connectedAddress, "latest"]
+        });
 
-        } else {
+        const balanceWei = BigInt(balanceHex);
 
-            connectedAddress = accounts[0];
+        const balanceEth =
+            Number(balanceWei) / 1e18;
 
-            const shortAddress =
-                connectedAddress.slice(0, 6) +
-                "..." +
-                connectedAddress.slice(-4);
+        const shortAddress =
+            connectedAddress.slice(0, 6) +
+            "..." +
+            connectedAddress.slice(-4);
 
-            status.textContent =
-                "✅ Wallet connected: " + shortAddress;
+        const networkName =
+            getNetworkName(chainId);
 
-            button.textContent =
-                "✅ Wallet Connected";
-        }
-    });
+        status.innerHTML = `
+            ✅ Wallet connected: ${shortAddress}
+            <br>
+            🌐 Network: ${networkName}
+            <br>
+            💰 Balance: ${balanceEth.toFixed(4)} ETH
+        `;
 
+        button.textContent = "✅ Wallet Connected";
 
-    // Listen for network changes
-    window.ethereum.on("chainChanged", function() {
+        console.log("Wallet:", connectedAddress);
+        console.log("Chain ID:", chainId);
+        console.log("Network:", networkName);
+        console.log("Balance:", balanceEth);
 
-        console.log("Network changed");
+    } catch (error) {
+
+        console.error(
+            "Failed to read wallet information:",
+            error
+        );
 
         status.textContent =
-            "🔄 Network changed. Wallet connected.";
-    });
+            "⚠️ Wallet connected, but wallet information could not be read.";
+    }
 }
 
 
-// Chat function
+// ===============================
+// NETWORK NAME
+// ===============================
+
+function getNetworkName(chainId) {
+
+    const networks = {
+
+        "0x1": "Ethereum Mainnet",
+
+        "0xaa36a7": "Sepolia Testnet",
+
+        "0x89": "Polygon",
+
+        "0x13882": "Polygon Amoy",
+
+        "0xa": "Optimism",
+
+        "0xa4b1": "Arbitrum One",
+
+        "0x2105": "Base",
+
+        "0x14a34": "Base Sepolia",
+
+        "0x38": "BNB Smart Chain",
+
+        "0x61": "BNB Testnet",
+
+        "0x2329": "Ritual Testnet"
+    };
+
+    return networks[chainId] || "Unknown EVM Network";
+}
+
+
+// ===============================
+// ACCOUNT CHANGES
+// ===============================
+
+if (window.ethereum) {
+
+    window.ethereum.on(
+        "accountsChanged",
+        async function(accounts) {
+
+            if (accounts.length === 0) {
+
+                connectedAddress = null;
+
+                status.textContent =
+                    "Wallet disconnected.";
+
+                button.textContent =
+                    "🔗 Connect Wallet";
+
+                return;
+            }
+
+            connectedAddress = accounts[0];
+
+            await updateWalletInfo();
+        }
+    );
+
+
+    // ===============================
+    // NETWORK CHANGES
+    // ===============================
+
+    window.ethereum.on(
+        "chainChanged",
+        async function() {
+
+            console.log("Network changed");
+
+            if (connectedAddress) {
+                await updateWalletInfo();
+            }
+        }
+    );
+}
+
+
+// ===============================
+// CHAT
+// ===============================
+
 function sendMessage() {
 
     const input =
@@ -145,7 +244,10 @@ function sendMessage() {
 }
 
 
-// Basic HTML escaping
+// ===============================
+// SECURITY: ESCAPE HTML
+// ===============================
+
 function escapeHtml(text) {
 
     const div = document.createElement("div");
@@ -156,14 +258,26 @@ function escapeHtml(text) {
 }
 
 
-// Connect button
+// ===============================
+// CONNECT BUTTON
+// ===============================
+
 if (button) {
-    button.addEventListener("click", connectWallet);
+
+    button.addEventListener(
+        "click",
+        connectWallet
+    );
 }
 
 
-// Initial state
-console.log("Hackathon Agent loaded.");
+// ===============================
+// INITIAL STATE
+// ===============================
 
 status.textContent =
     "Wallet not connected";
+
+console.log(
+    "🤖 Hackathon Agent loaded."
+);
